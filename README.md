@@ -52,6 +52,8 @@ This cosmological system serves as a concrete physical application of the broade
 └── NOTICE                # Copyright and attribution details
 
 
+```
+
 ## Maintenance Status & Disclaimer
 
 This repository is published **as-is for archival and reference purposes only**. It is not actively maintained and will not receive future updates.
