@@ -315,10 +315,10 @@ familiar condition `w < -1 / 3`. -/
 theorem accelerated_expansion_iff_w_lt_neg_third
     (U : FLRWUniverse) (t : ℝ) (hΛ : U.Λ = 0)
     (h_accel : deriv U.v t / U.a t =
-      -(4 * Real.pi * U.G / 3) * (U.rho t + 3 * U.p t))
+      -(4 * Real.pi * U.G / 3) * (U.rho t + 3 * U.p t) + U.Λ / 3)
     (w : ℝ) (hw : U.p t = w * U.rho t) (hrho : 0 < U.rho t) :
     0 < deriv U.v t ↔ w < -1 / 3 := by
-  rw [accelerated_expansion_iff U t hΛ h_accel]
+  rw [accelerated_expansion_iff_dark_energy U t hΛ h_accel]
   have hfactor : U.rho t + 3 * U.p t = U.rho t * (1 + 3 * w) := by
     rw [hw]
     ring
