@@ -1,4 +1,4 @@
-License Apache-2.0  Takeo Yamamoto
+-- License Apache-2.0  Takeo Yamamoto
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -183,5 +183,225 @@ theorem deSitter_satisfies_first_friedmann (H₀ G : ℝ) (hG : 0 < G) (t : ℝ)
     rw [hd.deriv]; ring
   rw [h1]
   ring
+
+end FTheoryCosmologyProven
+
+
+namespace FTheoryCosmologyProven
+
+/--
+Additional consequences of the definitions and equations above.
+These results make the Hubble parameter, the Friedmann constraint,
+the acceleration criterion, and the de Sitter solution easier to reuse
+without introducing any new assumptions.
+-/
+
+/-- The Hubble parameter is the expansion velocity divided by the
+scale factor. -/
+theorem FLRWUniverse.H_eq_v_div_a (U : FLRWUniverse) (t : ℝ) :
+    U.H t = U.v t / U.a t := by
+  unfold FLRWUniverse.H
+  rw [← U.v_eq t]
+
+/-- Since the scale factor is positive, the universe is expanding
+(positive Hubble parameter) exactly when its velocity is positive. -/
+theorem FLRWUniverse.H_pos_iff_v_pos (U : FLRWUniverse) (t : ℝ) :
+    0 < U.H t ↔ 0 < U.v t := by
+  rw [U.H_eq_v_div_a t]
+  constructor
+  · intro h
+    have hmul := mul_pos h (U.a_pos t)
+    rwa [div_mul_cancel₀ _ (ne_of_gt (U.a_pos t))] at hmul
+  · intro h
+    exact div_pos h (U.a_pos t)
+
+/-- The Hubble parameter vanishes exactly at a momentarily static
+configuration. -/
+theorem FLRWUniverse.H_eq_zero_iff_v_eq_zero (U : FLRWUniverse) (t : ℝ) :
+    U.H t = 0 ↔ U.v t = 0 := by
+  rw [U.H_eq_v_div_a t, div_eq_zero_iff]
+  constructor
+  · rintro (h | h)
+    · exact h
+    · exact absurd h (ne_of_gt (U.a_pos t))
+  · intro h
+    exact Or.inl h
+
+/-- Vanishing of the minisuperspace Lagrangian along the trajectory
+is equivalent to the first Friedmann equation, not merely sufficient
+for it. -/
+theorem lagrangian_eq_zero_iff_friedmann (U : FLRWUniverse) (t : ℝ) :
+    U.lagrangian t (U.a t) (deriv U.a t) = 0 ↔
+      (U.H t) ^ 2 = (8 * Real.pi * U.G / 3) * U.rho t + U.Λ / 3 := by
+  constructor
+  · intro h
+    exact first_friedmann_proven U t h
+  · intro h
+    have ha : U.a t ≠ 0 := ne_of_gt (U.a_pos t)
+    unfold FLRWUniverse.H at h
+    unfold FLRWUniverse.lagrangian
+    rw [div_pow] at h
+    field_simp [ha] at h
+    ring_nf at h ⊢
+    have hmul := congrArg (fun x => U.a t * x) h
+    ring_nf at hmul
+    linarith
+
+/-- The right-hand side of the first Friedmann equation is
+nonnegative, because it equals the square of the Hubble parameter. -/
+theorem friedmann_rhs_nonneg (U : FLRWUniverse) (t : ℝ)
+    (h : (U.H t) ^ 2 =
+      (8 * Real.pi * U.G / 3) * U.rho t + U.Λ / 3) :
+    0 ≤ (8 * Real.pi * U.G / 3) * U.rho t + U.Λ / 3 := by
+  rw [← h]
+  exact sq_nonneg _
+
+/-- With no cosmological constant, the first Friedmann equation
+forces the energy density to be nonnegative. -/
+theorem friedmann_density_nonneg_of_lambda_eq_zero
+    (U : FLRWUniverse) (t : ℝ) (hΛ : U.Λ = 0)
+    (h : (U.H t) ^ 2 =
+      (8 * Real.pi * U.G / 3) * U.rho t + U.Λ / 3) :
+    0 ≤ U.rho t := by
+  have h' : (U.H t) ^ 2 = (8 * Real.pi * U.G / 3) * U.rho t := by
+    simpa [hΛ] using h
+  have hc : 0 < 8 * Real.pi * U.G / 3 := by
+    have hpi := Real.pi_pos
+    have hG := U.G_pos
+    positivity
+  have hnonneg : 0 ≤ (8 * Real.pi * U.G / 3) * U.rho t := by
+    rw [← h']
+    exact sq_nonneg _
+  nlinarith [hnonneg, hc]
+
+/-- The first Friedmann equation solved explicitly for the energy
+density. -/
+theorem density_eq_of_friedmann (U : FLRWUniverse) (t : ℝ)
+    (h : (U.H t) ^ 2 =
+      (8 * Real.pi * U.G / 3) * U.rho t + U.Λ / 3) :
+    U.rho t = ((U.H t) ^ 2 - U.Λ / 3) / (8 * Real.pi * U.G / 3) := by
+  have hc : 0 < 8 * Real.pi * U.G / 3 := by
+    have hpi := Real.pi_pos
+    have hG := U.G_pos
+    positivity
+  rw [eq_div_iff (ne_of_gt hc)]
+  ring_nf at h ⊢
+  linarith
+
+/-- Derivative of the Hubble parameter in terms of the acceleration
+of the scale factor. -/
+theorem FLRWUniverse.deriv_H (U : FLRWUniverse) (t : ℝ) :
+    deriv U.H t = deriv U.v t / U.a t - (U.H t) ^ 2 := by
+  have ha : U.a t ≠ 0 := ne_of_gt (U.a_pos t)
+  have hHfun : U.H = fun s => U.v s / U.a s :=
+    funext fun s => U.H_eq_v_div_a s
+  rw [hHfun, deriv_div (U.v_diff t) (U.a_diff t) ha, U.H_eq_v_div_a t]
+  rw [U.v_eq t]
+  field_simp [ha] <;> ring_nf
+
+/-- Raychaudhuri form of the Hubble derivative, obtained by
+substituting the acceleration equation. -/
+theorem deriv_H_eq_of_accel (U : FLRWUniverse) (t : ℝ)
+    (h_accel : deriv U.v t / U.a t =
+      -(4 * Real.pi * U.G / 3) * (U.rho t + 3 * U.p t) + U.Λ / 3) :
+    deriv U.H t =
+      -(4 * Real.pi * U.G / 3) * (U.rho t + 3 * U.p t) + U.Λ / 3 -
+        (U.H t) ^ 2 := by
+  rw [U.deriv_H t, h_accel]
+
+/-- For a fluid with equation-of-state parameter `w` and positive
+density, accelerated expansion (with `Λ = 0`) is equivalent to the
+familiar condition `w < -1 / 3`. -/
+theorem accelerated_expansion_iff_w_lt_neg_third
+    (U : FLRWUniverse) (t : ℝ) (hΛ : U.Λ = 0)
+    (h_accel : deriv U.v t / U.a t =
+      -(4 * Real.pi * U.G / 3) * (U.rho t + 3 * U.p t))
+    (w : ℝ) (hw : U.p t = w * U.rho t) (hrho : 0 < U.rho t) :
+    0 < deriv U.v t ↔ w < -1 / 3 := by
+  rw [accelerated_expansion_iff U t hΛ h_accel]
+  have hfactor : U.rho t + 3 * U.p t = U.rho t * (1 + 3 * w) := by
+    rw [hw]
+    ring
+  rw [hfactor]
+  constructor
+  · intro h
+    by_contra hcon
+    push_neg at hcon
+    have hnn : 0 ≤ U.rho t * (1 + 3 * w) :=
+      mul_nonneg hrho.le (by linarith)
+    linarith
+  · intro h
+    exact mul_neg_of_pos_of_neg hrho (by linarith)
+
+/-- Vacuum-like matter (`p = -ρ`) satisfying the conservation law
+has constant density at that instant: its density derivative
+vanishes. -/
+theorem deriv_rho_eq_zero_of_vacuum (U : FLRWUniverse) (t : ℝ)
+    (hcons : deriv U.rho t + 3 * U.H t * (U.rho t + U.p t) = 0)
+    (hp : U.p t = -U.rho t) :
+    deriv U.rho t = 0 := by
+  rw [hp] at hcons
+  simpa using hcons
+
+/-- Dust (`p = 0`) satisfying the conservation law obeys the usual
+dilution equation `ρ̇ + 3Hρ = 0`. -/
+theorem deriv_rho_add_three_H_rho_eq_zero_of_dust
+    (U : FLRWUniverse) (t : ℝ)
+    (hcons : deriv U.rho t + 3 * U.H t * (U.rho t + U.p t) = 0)
+    (hp : U.p t = 0) :
+    deriv U.rho t + 3 * U.H t * U.rho t = 0 := by
+  rw [hp] at hcons
+  simpa using hcons
+
+/-- The de Sitter model has constant Hubble parameter `H₀`. -/
+theorem deSitterModel_H (H₀ G : ℝ) (hG : 0 < G) (t : ℝ) :
+    (deSitterModel H₀ G hG).H t = H₀ := by
+  have h1 : deriv (fun s => Real.exp (H₀ * s)) t =
+      H₀ * Real.exp (H₀ * t) := by
+    have hd : HasDerivAt (fun s => Real.exp (H₀ * s))
+        (Real.exp (H₀ * t) * H₀) t :=
+      HasDerivAt.exp (by simpa using (hasDerivAt_id t).const_mul H₀)
+    rw [hd.deriv]
+    ring
+  unfold FLRWUniverse.H
+  show deriv (fun s => Real.exp (H₀ * s)) t / Real.exp (H₀ * t) = H₀
+  rw [h1]
+  field_simp [Real.exp_ne_zero] <;> ring
+
+/-- The de Sitter scale factor accelerates at the rate
+`H₀² * exp (H₀ * t)`. -/
+theorem deSitterModel_deriv_v (H₀ G : ℝ) (hG : 0 < G) (t : ℝ) :
+    deriv (deSitterModel H₀ G hG).v t =
+      H₀ ^ 2 * Real.exp (H₀ * t) := by
+  have hv : (deSitterModel H₀ G hG).v =
+      fun s => H₀ * Real.exp (H₀ * s) := rfl
+  have h1 : deriv (fun s => Real.exp (H₀ * s)) t =
+      H₀ * Real.exp (H₀ * t) := by
+    have hd : HasDerivAt (fun s => Real.exp (H₀ * s))
+        (Real.exp (H₀ * t) * H₀) t :=
+      HasDerivAt.exp (by simpa using (hasDerivAt_id t).const_mul H₀)
+    rw [hd.deriv]
+    ring
+  rw [hv,
+    deriv_const_mul H₀
+      (by fun_prop :
+        DifferentiableAt ℝ (fun s => Real.exp (H₀ * s)) t),
+    h1]
+  ring
+
+/-- A de Sitter model with `H₀ ≠ 0` is genuinely accelerating:
+the second derivative of its scale factor is positive. -/
+theorem deSitterModel_accelerating (H₀ G : ℝ) (hG : 0 < G)
+    (hH : H₀ ≠ 0) (t : ℝ) :
+    0 < deriv (deSitterModel H₀ G hG).v t := by
+  rw [deSitterModel_deriv_v H₀ G hG t]
+  positivity
+
+/-- A de Sitter model with `H₀ > 0` is expanding at every time. -/
+theorem deSitterModel_expanding (H₀ G : ℝ) (hG : 0 < G)
+    (hH : 0 < H₀) (t : ℝ) :
+    0 < (deSitterModel H₀ G hG).v t := by
+  show 0 < H₀ * Real.exp (H₀ * t)
+  positivity
 
 end FTheoryCosmologyProven
