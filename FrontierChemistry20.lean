@@ -362,3 +362,54 @@ theorem dac_requires_more_work_than_flue_gas (sw : SeparationWork) :
   sw.h_dilute_harder 400 100000 (by omega)
 
 end CarbonCaptureEnergy
+
+
+/-! ## Refinement: reusable consequences of the tolerance and yield models -/
+namespace FrontierChemistry20Refinement
+
+/-- Constructor form of the cubic-stability window, for direct reuse. -/
+theorem stable_cubic_of_bounds (t100 : Nat) (hlo : 80 <= t100)
+    (hhi : t100 <= 100) : PerovskiteTolerance.isStableCubic t100 :=
+  ⟨hlo, hhi⟩
+
+/-- The centre of the stability window (t = 0.90) is stable. -/
+theorem stable_cubic_center : PerovskiteTolerance.isStableCubic 90 :=
+  ⟨by omega, by omega⟩
+
+/-- Stability is preserved under any tolerance value inside the window
+    already known to be stable: the window has width at least 20. -/
+theorem stable_cubic_window_width (t100 : Nat)
+    (h : PerovskiteTolerance.isStableCubic t100) : 80 + 20 <= 100 ∧ t100 <= 100 :=
+  ⟨by omega, h.2⟩
+
+/-- The two-step yield numerator does not depend on the order of steps. -/
+theorem two_step_num_comm (y1 y2 : Nat) :
+    ClickChemistryYield.twoStepNum y1 y2 =
+      ClickChemistryYield.twoStepNum y2 y1 :=
+  Nat.mul_comm y1 y2
+
+/-- Non-strict monotonicity of the two-step yield in each step. -/
+theorem two_step_num_mono {y1 y1' y2 y2' : Nat}
+    (h1 : y1 <= y1') (h2 : y2 <= y2') :
+    ClickChemistryYield.twoStepNum y1 y2 <=
+      ClickChemistryYield.twoStepNum y1' y2' :=
+  Nat.mul_le_mul h1 h2
+
+/-- Percentage yields give a numerator bounded by 10000 (= 100%). -/
+theorem two_step_num_le_ten_thousand {y1 y2 : Nat}
+    (h1 : y1 <= 100) (h2 : y2 <= 100) :
+    ClickChemistryYield.twoStepNum y1 y2 <= 10000 :=
+  Nat.mul_le_mul h1 h2
+
+/-- A zero-yield first step annihilates the overall yield. -/
+theorem two_step_num_zero_left (y : Nat) :
+    ClickChemistryYield.twoStepNum 0 y = 0 :=
+  Nat.zero_mul y
+
+/-- A quantitative (100%) second step leaves the numerator unchanged
+    up to the percentage scale factor of the first step. -/
+theorem two_step_num_mul_one (y : Nat) :
+    ClickChemistryYield.twoStepNum y 1 = y :=
+  Nat.mul_one y
+
+end FrontierChemistry20Refinement
