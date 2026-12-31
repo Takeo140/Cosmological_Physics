@@ -501,3 +501,41 @@ theorem vacuum_breaks_symmetry (v : Int) (hv : v ≠ 0) :
   omega
 
 end SymmetryBreaking
+
+/-! ## Refinement: reusable consequences of the CHSH model -/
+namespace BigIdeasFrontierRefinement
+
+/-- A spin outcome squares to one. -/
+theorem spin_mul_self {x : Int} (h : BellCHSH.IsSpin x) : x * x = 1 := by
+  rcases h with rfl | rfl <;> decide
+
+/-- A spin outcome lies between -1 and 1. -/
+theorem spin_bounds {x : Int} (h : BellCHSH.IsSpin x) :
+    -1 <= x ∧ x <= 1 := by
+  rcases h with rfl | rfl <;> omega
+
+/-- Flipping a spin outcome gives a spin outcome. -/
+theorem spin_neg {x : Int} (h : BellCHSH.IsSpin x) :
+    BellCHSH.IsSpin (-x) := by
+  rcases h with rfl | rfl
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
+/-- Upper half of the classical CHSH bound, as a standalone lemma. -/
+theorem chsh_le_two (a0 a1 b0 b1 : Int)
+    (ha0 : BellCHSH.IsSpin a0) (ha1 : BellCHSH.IsSpin a1)
+    (hb0 : BellCHSH.IsSpin b0) (hb1 : BellCHSH.IsSpin b1) :
+    BellCHSH.chshValue a0 a1 b0 b1 <= 2 :=
+  (BellCHSH.chsh_classical_bound a0 a1 b0 b1 ha0 ha1 hb0 hb1).2
+
+/-- Lower half of the classical CHSH bound, as a standalone lemma. -/
+theorem neg_two_le_chsh (a0 a1 b0 b1 : Int)
+    (ha0 : BellCHSH.IsSpin a0) (ha1 : BellCHSH.IsSpin a1)
+    (hb0 : BellCHSH.IsSpin b0) (hb1 : BellCHSH.IsSpin b1) :
+    -2 <= BellCHSH.chshValue a0 a1 b0 b1 :=
+  (BellCHSH.chsh_classical_bound a0 a1 b0 b1 ha0 ha1 hb0 hb1).1
+
+/-- The all-up assignment saturates the classical bound. -/
+theorem chsh_all_up : BellCHSH.chshValue 1 1 1 1 = 2 := rfl
+
+end BigIdeasFrontierRefinement
