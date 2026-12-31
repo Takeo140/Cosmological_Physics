@@ -444,3 +444,38 @@ theorem penrose_extracts_energy (E0 E_esc E_in : Int)
   omega
 
 end PenroseProcess
+
+/-! ## Refinement: reusable consequences of the black-hole model -/
+namespace FrontierPhysics20Refinement
+
+/-- The horizon area of any black-hole state is strictly positive. -/
+theorem bh_area_pos (b : HawkingRadiation.BHState) : 0 < b.area := by
+  rw [b.h_area_eq]
+  exact Nat.mul_pos b.h_mass_pos b.h_mass_pos
+
+/-- The Hawking temperature of any black-hole state is strictly
+    positive, since temp * mass = const > 0. -/
+theorem bh_temp_pos (b : HawkingRadiation.BHState) : 0 < b.temp := by
+  by_cases h : b.temp = 0
+  · have htemp := b.h_temp_eq; have hconst := b.h_const_pos; rw [h, Nat.zero_mul] at htemp
+    omega
+  · omega
+
+/-- A merger strictly increases the area beyond each progenitor. -/
+theorem merger_area_gt_left (M1 M2 : Nat) (h1 : 0 < M1) (h2 : 0 < M2) :
+    M1 * M1 < (M1 + M2) * (M1 + M2) := by
+  have h := HawkingRadiation.merger_increases_area M1 M2 h1 h2
+  have hpos : 0 < M2 * M2 := Nat.mul_pos h2 h2
+  omega
+
+/-- The merged area does not depend on the order of the progenitors. -/
+theorem merger_area_comm (M1 M2 : Nat) :
+    (M1 + M2) * (M1 + M2) = (M2 + M1) * (M2 + M1) := by
+  rw [Nat.add_comm M1 M2]
+
+/-- Equal-mass black holes with the same constant have equal area. -/
+theorem bh_area_eq_of_mass_eq (b1 b2 : HawkingRadiation.BHState)
+    (h : b1.mass = b2.mass) : b1.area = b2.area := by
+  rw [b1.h_area_eq, b2.h_area_eq, h]
+
+end FrontierPhysics20Refinement
