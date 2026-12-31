@@ -681,3 +681,53 @@ theorem ideal_atom_economy_iff_no_byproduct (s : Synthesis) :
   omega
 
 end GreenAtomEconomy
+
+
+/-! ## Refinement: reusable consequences of the Gibbs, barrier and Huckel models -/
+namespace FrontierChemistry30Refinement
+
+/-- At zero temperature the Gibbs energy reduces to the enthalpy. -/
+theorem gibbs_zero_temp (r : ChemEquilibrium.ReactionThermo) :
+    ChemEquilibrium.gibbs r 0 = r.dH := by
+  simp [ChemEquilibrium.gibbs]
+
+/-- Raising the temperature by one unit lowers the Gibbs energy by
+    exactly the reaction entropy: the discrete form of dG/dT = -dS. -/
+theorem gibbs_succ_temp (r : ChemEquilibrium.ReactionThermo) (T : Int) :
+    ChemEquilibrium.gibbs r (T + 1) = ChemEquilibrium.gibbs r T - r.dS := by
+  unfold ChemEquilibrium.gibbs
+  rw [Int.add_mul, Int.one_mul]
+  omega
+
+/-- An entropy-increasing reaction becomes no less spontaneous when
+    heated by one unit. -/
+theorem gibbs_antitone_step (r : ChemEquilibrium.ReactionThermo) (T : Int)
+    (hS : 0 <= r.dS) :
+    ChemEquilibrium.gibbs r (T + 1) <= ChemEquilibrium.gibbs r T := by
+  rw [gibbs_succ_temp]
+  omega
+
+/-- Activation energies are always nonnegative. -/
+theorem activation_energy_nonneg (p : ArrheniusKinetics.BarrierPath) :
+    0 <= ArrheniusKinetics.activationEnergy p := by
+  unfold ArrheniusKinetics.activationEnergy
+  have h := p.h_pos
+  omega
+
+/-- Naphthalene (10 pi electrons) satisfies the Huckel 4n+2 rule. -/
+theorem naphthalene_aromatic : HuckelAromaticity.isAromatic 10 :=
+  ⟨2, rfl⟩
+
+/-- Adding four pi electrons preserves Huckel aromaticity. -/
+theorem aromatic_add_four {e : Nat} (h : HuckelAromaticity.isAromatic e) :
+    HuckelAromaticity.isAromatic (e + 4) := by
+  obtain ⟨n, hn⟩ := h
+  exact ⟨n + 1, by omega⟩
+
+/-- Every Huckel-aromatic pi-electron count is even. -/
+theorem aromatic_even {e : Nat} (h : HuckelAromaticity.isAromatic e) :
+    ∃ k : Nat, e = 2 * k := by
+  obtain ⟨n, hn⟩ := h
+  exact ⟨2 * n + 1, by omega⟩
+
+end FrontierChemistry30Refinement
