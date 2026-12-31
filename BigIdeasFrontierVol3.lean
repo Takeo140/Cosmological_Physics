@@ -416,3 +416,39 @@ theorem unique_sparse_recovery {Vec Meas : Type} (sys : SensingSystem Vec Meas)
     omega
 
 end CompressedSensing
+
+/-! ## Refinement: reusable consequences of the uncertainty model -/
+namespace BigIdeasFrontierVol3Refinement
+
+/-- The Robertson bound is symmetric in the two observables. -/
+theorem robertson_bound_symm (p : Uncertainty.NonCommutingPair) :
+    p.commSq <= 4 * p.varB * p.varA := by
+  have h := p.h_robertson
+  have heq : 4 * p.varB * p.varA = 4 * p.varA * p.varB := by
+    rw [Nat.mul_assoc, Nat.mul_comm p.varB p.varA, ← Nat.mul_assoc]
+  omega
+
+/-- For a noncommuting pair the variance product is positive. -/
+theorem variance_product_pos (p : Uncertainty.NonCommutingPair)
+    (h_nc : 0 < p.commSq) : 0 < p.varA * p.varB := by
+  have h := Uncertainty.both_variances_strictly_positive p h_nc
+  exact Nat.mul_pos h.1 h.2
+
+/-- The first variance alone is positive for a noncommuting pair. -/
+theorem varA_pos (p : Uncertainty.NonCommutingPair)
+    (h_nc : 0 < p.commSq) : 0 < p.varA :=
+  (Uncertainty.both_variances_strictly_positive p h_nc).1
+
+/-- The second variance alone is positive for a noncommuting pair. -/
+theorem varB_pos (p : Uncertainty.NonCommutingPair)
+    (h_nc : 0 < p.commSq) : 0 < p.varB :=
+  (Uncertainty.both_variances_strictly_positive p h_nc).2
+
+/-- A sharp first observable forces the commutator to vanish. -/
+theorem commSq_eq_zero_of_varA_eq_zero (p : Uncertainty.NonCommutingPair)
+    (h : p.varA = 0) : p.commSq = 0 := by
+  have hr := p.h_robertson
+  rw [h] at hr
+  omega
+
+end BigIdeasFrontierVol3Refinement
