@@ -1,0 +1,214 @@
+/-
+  F-Theory Cosmological Physics — Digital / Discrete Version (`FTheoryDigital`)
+
+  Lean 4 core only (no Mathlib dependency). Zero `sorry`.
+  All fields, laws, actions, and energy conditions are computable over `Int`,
+  `Nat`, `Bool`, `BitVec 4`, and finite sites `Fin n`.
+  All statements are structural; no empirical cosmology is claimed.
+-/
+
+namespace FTheoryDigital
+
+/-! ## Digital State Representation -/
+
+/-- Discrete material aspect over `n` spacetime sites (exact integer units). -/
+structure ObverseD (n : Nat) where
+  ρ : Fin n → Int
+  p : Fin n → Int
+
+/-- Discrete decidable mathematical law on the density field. -/
+structure ReverseD (n : Nat) where
+  law : (Fin n → Int) → Bool
+
+/-- Coupled digital state. -/
+structure PsiD (n : Nat) where
+  phys : ObverseD n
+  math : ReverseD n
+
+/-- 4-bit energy condition mask: [0]=WEC, [1]=NEC, [2]=DEC, [3]=SEC. -/
+abbrev EnergyMask := BitVec 4
+
+def bitWEC : EnergyMask := 0b0001#4
+def bitNEC : EnergyMask := 0b0010#4
+def bitDEC : EnergyMask := 0b0100#4
+def bitSEC : EnergyMask := 0b1000#4
+
+/-- Decidable check for a property over all sites `Fin n`. -/
+def allSites {n : Nat} (pred : Fin n → Bool) : Bool :=
+  (List.finRange n).all pred
+
+/-- Discrete obverse-reverse consistency. -/
+def consistentD {n : Nat} (Ψ : PsiD n) : Bool :=
+  Ψ.math.law Ψ.phys.ρ
+
+/-- Weak energy condition at a site: `0 ≤ ρ`. -/
+def wecAt {n : Nat} (Ψ : PsiD n) (x : Fin n) : Bool :=
+  decide (0 ≤ Ψ.phys.ρ x)
+
+/-- Null energy condition at a site: `0 ≤ ρ + p`. -/
+def necAt {n : Nat} (Ψ : PsiD n) (x : Fin n) : Bool :=
+  decide (0 ≤ Ψ.phys.ρ x + Ψ.phys.p x)
+
+/-- Dominant energy condition at a site: `|p| ≤ ρ`. -/
+def decAt {n : Nat} (Ψ : PsiD n) (x : Fin n) : Bool :=
+  decide (Ψ.phys.p x ≤ Ψ.phys.ρ x ∧ -Ψ.phys.p x ≤ Ψ.phys.ρ x)
+
+/-- Strong energy condition at a site: `0 ≤ ρ + 3p`. -/
+def secAt {n : Nat} (Ψ : PsiD n) (x : Fin n) : Bool :=
+  decide (0 ≤ Ψ.phys.ρ x + 3 * Ψ.phys.p x)
+
+def weakEnergyD {n : Nat} (Ψ : PsiD n) : Bool := allSites (wecAt Ψ)
+def nullEnergyD {n : Nat} (Ψ : PsiD n) : Bool := allSites (necAt Ψ)
+def dominantEnergyD {n : Nat} (Ψ : PsiD n) : Bool := allSites (decAt Ψ)
+def strongEnergyD {n : Nat} (Ψ : PsiD n) : Bool := allSites (secAt Ψ)
+
+/-- Pack all four energy condition checks into a 4-bit `EnergyMask`. -/
+def classifyEnergyMask {n : Nat} (Ψ : PsiD n) : EnergyMask :=
+  (if weakEnergyD Ψ     then bitWEC else 0#4) |||
+  (if nullEnergyD Ψ     then bitNEC else 0#4) |||
+  (if dominantEnergyD Ψ then bitDEC else 0#4) |||
+  (if strongEnergyD Ψ   then bitSEC else 0#4)
+
+/-- Discrete rational barotropic equation of state: `wDen * p(x) = wNum * ρ(x)`. -/
+def BarotropicD {n : Nat} (wNum wDen : Int) (Ψ : PsiD n) : Prop :=
+  ∀ x : Fin n, wDen * Ψ.phys.p x = wNum * Ψ.phys.ρ x
+
+/-- Discrete extremal principle for an integer action `A`. -/
+def ExtremalD {n : Nat} (A : PsiD n → Int) (Ψ₀ : PsiD n) : Prop :=
+  ∀ Ψ, A Ψ₀ ≤ A Ψ
+
+/-- Integrated digital F-Theory model. -/
+structure FTheoryModelD (n : Nat) where
+  A : PsiD n → Int
+  Ψ₀ : PsiD n
+  extremal_condition : ExtremalD A Ψ₀
+  consistency_condition : consistentD Ψ₀ = true
+
+/-! ## Core Theorems (Lean 4 Core Only, Zero `sorry`) -/
+
+theorem internal_coherence_d {n : Nat} (M : FTheoryModelD n) :
+    ExtremalD M.A M.Ψ₀ ∧ consistentD M.Ψ₀ = true :=
+  ⟨M.extremal_condition, M.consistency_condition⟩
+
+theorem extremal_action_unique_d {n : Nat} {A : PsiD n → Int} {Ψ₁ Ψ₂ : PsiD n}
+    (h₁ : ExtremalD A Ψ₁) (h₂ : ExtremalD A Ψ₂) : A Ψ₁ = A Ψ₂ := by
+  have h12 := h₁ Ψ₂
+  have h21 := h₂ Ψ₁
+  omega
+
+theorem extremal_add_const_d {n : Nat} {A : PsiD n → Int} {Ψ₀ : PsiD n} (c : Int)
+    (h : ExtremalD A Ψ₀) : ExtremalD (fun Ψ => A Ψ + c) Ψ₀ := by
+  intro Ψ
+  have := h Ψ
+  omega
+
+theorem extremal_nonneg_scale_d {n : Nat} {A : PsiD n → Int} {Ψ₀ : PsiD n} {c : Int}
+    (hc : 0 ≤ c) (h : ExtremalD A Ψ₀) : ExtremalD (fun Ψ => c * A Ψ) Ψ₀ := by
+  intro Ψ
+  have hle := h Ψ
+  exact Int.mul_le_mul_of_nonneg_left hle hc
+
+theorem extremal_add_d {n : Nat} {A₁ A₂ : PsiD n → Int} {Ψ₀ : PsiD n}
+    (h₁ : ExtremalD A₁ Ψ₀) (h₂ : ExtremalD A₂ Ψ₀) :
+    ExtremalD (fun Ψ => A₁ Ψ + A₂ Ψ) Ψ₀ := by
+  intro Ψ
+  have := h₁ Ψ
+  have := h₂ Ψ
+  omega
+
+/-- Pointwise DEC implies WEC over `Int`. -/
+theorem decAt_implies_wecAt {n : Nat} (Ψ : PsiD n) (x : Fin n)
+    (h : decAt Ψ x = true) : wecAt Ψ x = true := by
+  simp only [decAt, wecAt, decide_eq_true_eq] at *
+  omega
+
+/-- Pointwise DEC implies NEC over `Int`. -/
+theorem decAt_implies_necAt {n : Nat} (Ψ : PsiD n) (x : Fin n)
+    (h : decAt Ψ x = true) : necAt Ψ x = true := by
+  simp only [decAt, necAt, decide_eq_true_eq] at *
+  omega
+
+/-- Pointwise WEC and `p ≥ 0` imply SEC over `Int`. -/
+theorem secAt_of_wec_nonneg_p {n : Nat} (Ψ : PsiD n) (x : Fin n)
+    (hρ : wecAt Ψ x = true) (hp : 0 ≤ Ψ.phys.p x) :
+    secAt Ψ x = true := by
+  simp only [wecAt, secAt, decide_eq_true_eq] at *
+  omega
+
+/-- Consistency transports along equal law and density. -/
+theorem consistent_transport_d {n : Nat} {Ψ Ψ' : PsiD n}
+    (hlaw : Ψ'.math.law = Ψ.math.law) (hρ : Ψ'.phys.ρ = Ψ.phys.ρ)
+    (h : consistentD Ψ = true) : consistentD Ψ' = true := by
+  unfold consistentD at *
+  rw [hlaw, hρ]
+  exact h
+
+/-- Dust (`w = 0/1`) has zero pressure at every site. -/
+theorem dust_pressure_zero_d {n : Nat} {Ψ : PsiD n} (hb : BarotropicD 0 1 Ψ) :
+    ∀ x, Ψ.phys.p x = 0 := by
+  intro x
+  have h := hb x
+  omega
+
+/-- Radiation (`w = 1/3`) satisfies the exact integer trace-free condition `ρ = 3p`. -/
+theorem radiation_trace_free_d {n : Nat} {Ψ : PsiD n} (hb : BarotropicD 1 3 Ψ) :
+    ∀ x, Ψ.phys.ρ x - 3 * Ψ.phys.p x = 0 := by
+  intro x
+  have h := hb x
+  omega
+
+/-- Vacuum energy (`w = -1/1`) sits on the NEC boundary `ρ + p = 0`. -/
+theorem vacuum_nec_zero_d {n : Nat} {Ψ : PsiD n} (hb : BarotropicD (-1) 1 Ψ) :
+    ∀ x, Ψ.phys.ρ x + Ψ.phys.p x = 0 := by
+  intro x
+  have h := hb x
+  omega
+
+/-- Vacuum energy (`w = -1/1`) with `ρ(x) > 0` violates SEC (`ρ + 3p < 0`). -/
+theorem vacuum_sec_violated_d {n : Nat} {Ψ : PsiD n} (hb : BarotropicD (-1) 1 Ψ)
+    (x : Fin n) (hρ : 0 < Ψ.phys.ρ x) :
+    Ψ.phys.ρ x + 3 * Ψ.phys.p x < 0 := by
+  have h := hb x
+  omega
+
+/-- Stiff matter (`w = 1/1`) has `p(x) = ρ(x)`. -/
+theorem stiff_pressure_eq_density_d {n : Nat} {Ψ : PsiD n} (hb : BarotropicD 1 1 Ψ) :
+    ∀ x, Ψ.phys.p x = Ψ.phys.ρ x := by
+  intro x
+  have h := hb x
+  omega
+
+/-! ## Executable Digital Examples & Bitmask Checks -/
+
+def nonnegLaw (n : Nat) : ReverseD n :=
+  { law := fun ρ => (List.finRange n).all (fun x => decide (0 ≤ ρ x)) }
+
+def sampleDust : PsiD 4 :=
+  { phys := { ρ := fun _ => 10, p := fun _ => 0 }
+    math := nonnegLaw 4 }
+
+def sampleRadiation : PsiD 4 :=
+  { phys := { ρ := fun _ => 30, p := fun _ => 10 }
+    math := nonnegLaw 4 }
+
+def sampleVacuum : PsiD 4 :=
+  { phys := { ρ := fun _ => 10, p := fun _ => -10 }
+    math := nonnegLaw 4 }
+
+theorem sample_dust_mask :
+    classifyEnergyMask sampleDust = (bitWEC ||| bitNEC ||| bitDEC ||| bitSEC) := by
+  decide
+
+theorem sample_radiation_mask :
+    classifyEnergyMask sampleRadiation = (bitWEC ||| bitNEC ||| bitDEC ||| bitSEC) := by
+  decide
+
+theorem sample_vacuum_mask :
+    classifyEnergyMask sampleVacuum = (bitWEC ||| bitNEC ||| bitDEC) := by
+  decide
+
+theorem sample_vacuum_consistent :
+    consistentD sampleVacuum = true := by
+  decide
+
+end FTheoryDigital
